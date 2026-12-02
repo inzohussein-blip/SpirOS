@@ -43,6 +43,12 @@ object Blocklist {
         }
     }
 
+    /** Replaces the loaded rules (unit tests only; the app loads them from files). */
+    internal fun replaceForTest(rules: Set<String>) {
+        domains = rules
+        loaded = true
+    }
+
     fun reload(context: Context) {
         loaded = false
         ensureLoaded(context)
@@ -82,7 +88,7 @@ object Blocklist {
         reload(context)
     }.isSuccess
 
-    private fun parse(line: String): String? {
+    internal fun parse(line: String): String? {
         val text = line.substringBefore('#').trim()
         if (text.isEmpty()) return null
         val parts = text.split(SPACES)

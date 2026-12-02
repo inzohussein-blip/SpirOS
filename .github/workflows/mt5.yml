@@ -89,7 +89,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd out
-          gh release upload linux-rootfs --clobber *.tar.xz *.tar.xz.sha256 -R ${{ github.repository }}
+          bash ../tools/gh_upload.sh linux-rootfs *.tar.xz *.tar.xz.sha256
       - name: Save proof
         if: always()
         run: |

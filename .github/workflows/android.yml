@@ -53,6 +53,10 @@ jobs:
               --extra libexec/proot/loader=libproot-loader.so
           done
 
+      # JVM unit tests: PIN key derivation, AES-GCM, lockout delays, DNS packets, blocklist.
+      - name: Unit tests
+        run: ./gradlew --no-daemon testSecureDebugUnitTest
+
       - name: Check API levels (lint NewApi)
         run: ./gradlew --no-daemon lintSecureDebug lintEngineDebug
 
@@ -138,20 +142,47 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      # SpirOS downloads the guest from the "lab-alpine" release and checks its SHA-256.
+      # The first run mirrors one Alpine netboot set there (kernel, initramfs and
+      # modloop must come from the same set). To move to a newer Alpine, delete the
+      # release and run this workflow again.
+      - name: Mirror the Alpine guest (first run only)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FILES="vmlinuz-virt initramfs-virt modloop-virt"
+          have=$(gh release view lab-alpine -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          missing=0
+          for f in $FILES; do echo "$have" | grep -qx "$f.sha256" || missing=1; done
+          [ "$missing" = 0 ] && { echo "lab-alpine is complete"; exit 0; }
+          mkdir -p mirror && cd mirror
+          BASE=https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/aarch64/netboot
+          for f in $FILES; do curl -fSL --retry 3 -o "$f" "$BASE/$f" && sha256sum "$f" > "$f.sha256"; done
+          cat *.sha256
+          gh release view lab-alpine -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create lab-alpine -R "$GITHUB_REPOSITORY" --prerelease --target "${{ github.sha }}" \
+              --title "SpirOS Lab – Alpine guest" \
+              --notes "نظام Alpine Linux التجريبي لمختبر SpirOS (النواة وinitramfs وmodloop من نفس الإصدار) مع بصمات SHA-256 يتحقق منها التطبيق."
+          bash ../tools/gh_upload.sh lab-alpine $FILES *.sha256
+
       - name: Boot the Lab guest with desktop QEMU
         run: |
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends qemu-system-arm
           mkdir -p work/qemu-data
-          BASE=https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/aarch64/netboot
-          curl -fSL -o work/vmlinuz-virt "$BASE/vmlinuz-virt"
-          curl -fSL -o work/initramfs-virt "$BASE/initramfs-virt"
+          # Exactly what the app downloads, checked the same way.
+          BASE=https://github.com/${{ github.repository }}/releases/download/lab-alpine
+          for f in vmlinuz-virt initramfs-virt; do
+            curl -fSL --retry 3 -o "work/$f" "$BASE/$f"
+            echo "$(curl -fsSL --retry 3 "$BASE/$f.sha256" | cut -d' ' -f1)  work/$f" | sha256sum -c -
+          done
           sh tools/lab_boot.sh qemu-system-aarch64 "" "$PWD/work" 600
 
   # End-to-end: the real APK on an Android 14 emulator runs the in-app self-test
   # (bundled QEMU from nativeLibraryDir, guest download, VNC display, boot).
   lab-device:
-    needs: build
+    needs: [build, lab-guest]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

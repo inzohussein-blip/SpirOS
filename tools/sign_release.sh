@@ -5,7 +5,12 @@
 # only the private key can sign updates (the old key loses its rollback rights).
 # Usage: tools/sign_release.sh <apk>...   env: SPIROS_KEYSTORE_B64, SPIROS_KEYSTORE_PASS
 set -euo pipefail
-[ -n "${SPIROS_KEYSTORE_B64:-}" ] || { echo "No release key secret: APKs stay signed with the project key."; exit 0; }
+if [ -z "${SPIROS_KEYSTORE_B64:-}" ]; then
+    # Loud on purpose: the project key is public (it is in this repository), so
+    # anyone could sign an "update" or a fake engine that passes SpirOS's checks.
+    echo "::warning title=Public signing key::SPIROS_KEYSTORE_B64 is not set: the published APKs are signed with the public project key (keystore/debug.keystore). Add the private release key as a repository secret (see docs/RELEASE-KEY.md)."
+    exit 0
+fi
 BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
 APKSIGNER="$BT/apksigner"
 WORK=$(mktemp -d)

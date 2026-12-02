@@ -1,6 +1,6 @@
 #!/bin/sh
 # Boots the Lab's Alpine guest headless and waits for a shell or login prompt.
-# Mirrors app/src/main/java/com/spiros/app/engine/LabVm.kt; keep them in sync.
+# Mirrors app/src/main/java/com/spiros/app/engine/LabVm.kt and AlpineGuest.kt; keep them in sync.
 #
 # Usage: sh lab_boot.sh <qemu-binary> <lib-dir or ""> <work-dir> [timeout-seconds]
 # <work-dir> must contain vmlinuz-virt, initramfs-virt and qemu-data/ (keymaps).
@@ -10,6 +10,8 @@ LIB="$2"
 WORK="$3"
 LIMIT="${4:-900}"
 MIRROR=http://dl-cdn.alpinelinux.org/alpine/v3.20
+# Same netboot set as the kernel and initramfs (mirrored with checksums by CI).
+MODLOOP=${MODLOOP:-https://github.com/inzohussein-blip/SpirOS/releases/download/lab-alpine/modloop-virt}
 
 cd "$WORK" || exit 2
 rm -f boot.log lab.vnc
@@ -20,7 +22,7 @@ export TMPDIR="$WORK"
     -M virt,gic-version=3 -cpu max -smp 2 -m 512 -accel tcg,thread=multi \
     -display none -nodefaults -serial stdio -monitor none \
     -kernel vmlinuz-virt -initrd initramfs-virt \
-    -append "console=tty0 console=ttyAMA0 ip=dhcp alpine_repo=$MIRROR/main modloop=$MIRROR/releases/aarch64/netboot/modloop-virt" \
+    -append "console=tty0 console=ttyAMA0 ip=dhcp alpine_repo=$MIRROR/main modloop=$MODLOOP" \
     -netdev user,id=net0 -device virtio-net-device,netdev=net0 -device virtio-rng-device \
     -device virtio-gpu-device -device virtio-keyboard-device -device virtio-tablet-device \
     -vnc unix:lab.vnc \

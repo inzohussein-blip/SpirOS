@@ -13,7 +13,8 @@ android {
         targetSdk = 37
         // CI run number, so every published build updates in place over the previous one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "0.1.0"
+        // Shown in Settings; the last part is the build number, so people can tell builds apart.
+        versionName = "0.1.$versionCode"
 
         externalNativeBuild {
             cmake {
@@ -127,6 +128,7 @@ dependencies {
     implementation(libs.commons.compress)
     implementation(libs.xz)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    testImplementation(libs.junit)
 }
 
 // AGP 9 compiles Kotlin itself (built-in Kotlin); options go here.

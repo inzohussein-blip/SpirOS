@@ -9,6 +9,7 @@ tink = "1.24.0"
 commonsCompress = "1.28.0"
 xz = "1.12"
 materialIcons = "1.7.8"
+junit = "4.13.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -24,6 +25,7 @@ androidx-compose-material-icons = { group = "androidx.compose.material", name = 
 tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
 commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
 xz = { group = "org.tukaani", name = "xz", version.ref = "xz" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

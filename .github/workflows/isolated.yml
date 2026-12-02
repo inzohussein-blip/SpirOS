@@ -40,4 +40,4 @@ jobs:
               --notes "نظام Debian 13 لوضع العزل في SpirOS: آلة افتراضية مستقلة بقرص مشفّر على الهاتف."
           cd out && rm -f boot.log
           for f in debian-arm64.qcow2 vmlinuz-arm64 initrd-arm64.img; do sha256sum "$f" > "$f.sha256"; done
-          gh release upload isolated-debian --clobber debian-arm64.qcow2* vmlinuz-arm64* initrd-arm64.img* -R "$GITHUB_REPOSITORY"
+          bash ../tools/gh_upload.sh isolated-debian debian-arm64.qcow2* vmlinuz-arm64* initrd-arm64.img*

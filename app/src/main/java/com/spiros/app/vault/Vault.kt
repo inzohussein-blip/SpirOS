@@ -276,11 +276,11 @@ class Vault(private val root: File) {
         }
     }
 
-    private companion object {
-        val AAD_PIN = "spiros.pin".toByteArray()
-        val AAD_DEVICE = "spiros.device".toByteArray()
-        val AAD_PANIC = "spiros.panic".toByteArray()
-        val AAD_OPEN = "spiros.open".toByteArray()
+    internal companion object {
+        private val AAD_PIN = "spiros.pin".toByteArray()
+        private val AAD_DEVICE = "spiros.device".toByteArray()
+        private val AAD_PANIC = "spiros.panic".toByteArray()
+        private val AAD_OPEN = "spiros.open".toByteArray()
 
         /** 5 free attempts, then 30s, 1m, 2m, ... capped at 1h. */
         fun lockoutDelayMs(failed: Int): Long {
