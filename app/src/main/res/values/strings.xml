@@ -446,11 +446,11 @@
     <string name="lapp_pin_unsupported">Your launcher cannot add shortcuts. Long-press the SpirOS icon instead: MetaTrader 5 is in its menu.</string>
     <string name="mt5_installing">Downloading MetaTrader 5 full (opens by itself when ready)</string>
     <string name="update_title">Updates</string>
-    <string name="update_current">SpirOS build %1$d</string>
+    <string name="update_current">SpirOS %1$s (build %2$d)</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking…</string>
     <string name="update_latest">You have the latest version</string>
-    <string name="update_available">Build %1$d is available</string>
+    <string name="update_available">%1$s (build %2$d) is available</string>
     <string name="update_whats_new">What\'s new: %1$s</string>
     <string name="update_now">Update now</string>
     <string name="update_dl_engine">Downloading the engine update</string>

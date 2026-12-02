@@ -419,11 +419,11 @@ private fun UpdateSection() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.SystemUpdate, null, tint = scheme.primary)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(stringResource(R.string.update_current, AppUpdater.current), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.update_current, com.spiros.app.BuildConfig.VERSION_NAME, AppUpdater.current), style = MaterialTheme.typography.titleSmall)
                 val line = when (val s = state) {
                     is AppUpdater.State.Checking -> stringResource(R.string.update_checking)
                     is AppUpdater.State.UpToDate -> stringResource(R.string.update_latest)
-                    is AppUpdater.State.Available -> stringResource(R.string.update_available, s.release.versionCode)
+                    is AppUpdater.State.Available -> stringResource(R.string.update_available, s.release.versionName.ifBlank { "SpirOS" }, s.release.versionCode)
                     is AppUpdater.State.Working -> stringResource(
                         when (s.stage) {
                             ApkInstaller.Stage.DOWNLOADING -> if (s.engine) R.string.update_dl_engine else R.string.update_dl_app

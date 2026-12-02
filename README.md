@@ -1,5 +1,7 @@
 # SpirOS
 
+**الإصدار 0.7.2**
+
 **مساحتك الثانية المعزولة داخل هاتفك.** تطبيقات أندرويد معزولة، وخزنة مشفرة، وتصفح ضد التتبع، ومحرك نظام وهمي تجريبي، كل ذلك بدون روت.
 
 *Your second, isolated space on Android: sandboxed apps, an encrypted vault, tracker-free browsing and an experimental VM engine. No root required.*

@@ -13,8 +13,8 @@ android {
         targetSdk = 37
         // CI run number, so every published build updates in place over the previous one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        // Shown in Settings; the last part is the build number, so people can tell builds apart.
-        versionName = "0.1.$versionCode"
+        // The SpirOS version (gradle.properties); the build number is versionCode.
+        versionName = providers.gradleProperty("spirosVersion").get()
 
         externalNativeBuild {
             cmake {

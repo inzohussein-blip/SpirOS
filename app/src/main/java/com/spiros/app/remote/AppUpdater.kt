@@ -15,7 +15,7 @@ import org.json.JSONObject
  * from Settings. Every APK is checked (SHA-256 + same signing key) before installing.
  */
 object AppUpdater {
-    data class Release(val versionCode: Int, val notes: String)
+    data class Release(val versionCode: Int, val notes: String, val versionName: String = "")
 
     sealed interface State {
         data object Idle : State
@@ -44,7 +44,7 @@ object AppUpdater {
         _state.value = State.Checking
         try {
             val json = JSONObject(ApkInstaller.text(ApkInstaller.BASE + "version.json"))
-            val release = Release(json.getInt("versionCode"), json.optString("notes"))
+            val release = Release(json.getInt("versionCode"), json.optString("notes"), json.optString("versionName"))
             val engineOld = engineVersion(context)?.let { it < release.versionCode } == true
             _state.value = if (release.versionCode > current || engineOld) State.Available(release) else State.UpToDate(release)
             release
