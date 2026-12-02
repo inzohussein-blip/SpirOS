@@ -148,6 +148,11 @@ class SessionService : Service() {
             PendingIntent.FLAG_IMMUTABLE,
         )
 
+        /** Freeze / Resume every running session, as the notification's button does (Home uses it). */
+        fun toggleFreeze(context: Context) {
+            runCatching { context.startService(Intent(context, SessionService::class.java).setAction(ACTION_FREEZE)) }
+        }
+
         /** Called whenever a session starts or stops; shows or removes the notification. */
         fun sync(context: Context) {
             val engine = Engine.status.value

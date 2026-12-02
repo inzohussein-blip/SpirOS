@@ -6,7 +6,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,7 +26,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,10 +34,8 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -50,6 +45,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -63,14 +59,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -81,8 +74,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.spiros.app.R
 import com.spiros.app.ui.space.findActivityOrNull
-import com.spiros.app.ai.AiServer
-import com.spiros.app.security.Panic
 import com.spiros.app.remote.Engine
 import com.spiros.app.shield.ShieldSettings
 import com.spiros.app.shield.ShieldVpnService
@@ -100,8 +91,9 @@ private data class Tool(val icon: ImageVector, @StringRes val label: Int, val co
 private data class Desktop(val user: UserHandle?, val apps: List<SpaceManager.App>)
 
 /**
- * The SpirOS "second interface": status at a glance, SpirOS's tools as colourful
- * tiles, and the isolated space's apps, in one scrolling launcher.
+ * The SpirOS "second interface", most important first: one protection ring, what is
+ * running now, the isolated space's apps, then the tools (Vault and Linux large, the
+ * rest compact) and Linux programs. Panic is in the bottom bar.
  */
 @Composable
 fun HomeScreen(
@@ -140,7 +132,6 @@ fun HomeScreen(
         }
     }
     val shieldPhone by ShieldVpnService.running.collectAsState()
-    val linuxRunning by Engine.desktopRunning.collectAsState()
     val storeInstalled by com.spiros.app.remote.LinuxStore.installed.collectAsState()
     LaunchedEffect(Unit) {
         com.spiros.app.remote.LinuxStore.load(context)
@@ -149,19 +140,24 @@ fun HomeScreen(
     val published by com.spiros.app.remote.LinuxStore.published.collectAsState()
     val engineStatus by Engine.status.collectAsState()
     val addonUpdates = com.spiros.app.remote.LinuxStore.addonUpdates(engineStatus, published)
-    val aiState by Engine.aiState.collectAsState()
     val shieldSpace = remember(refresh) { ShieldSettings.spaceShield(context) }
 
-    val tools = listOf(
-        Tool(Icons.Rounded.Lock, R.string.section_vault, ToolColors.Vault, onOpenVault),
+    // Settings is in the bottom bar and the space has its own section, so only these remain.
+    val smallTools = listOf(
         Tool(Icons.Rounded.Public, R.string.dock_browser, ToolColors.Browser, onOpenBrowser),
         Tool(Icons.Rounded.Shield, R.string.section_shield, ToolColors.Shield, onOpenShield),
-        Tool(Icons.Rounded.Apps, R.string.dock_space, ToolColors.Space, onOpenSpace),
-        Tool(Icons.Rounded.Computer, R.string.dock_linux, ToolColors.Linux, onOpenLinux),
         Tool(Icons.Rounded.AutoAwesome, R.string.dock_ai, ToolColors.Ai, onOpenAi),
         Tool(Icons.Rounded.Memory, R.string.dock_lab, ToolColors.Lab, onOpenLab),
-        Tool(Icons.Rounded.Settings, R.string.settings, ToolColors.Settings, onOpenSettings),
     )
+    // Files in the vault and their size, for the Vault card.
+    val vaultInfo by produceState<Pair<Int, String>?>(null, refresh) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val items = (context.applicationContext as com.spiros.app.SpirApp).vault.files.list()
+                items.size to android.text.format.Formatter.formatShortFileSize(context, items.sumOf { it.size })
+            }.getOrNull()
+        }
+    }
 
     fun launch(app: SpaceManager.App, user: UserHandle) {
         if (!space.launch(app, user)) {
@@ -195,26 +191,25 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             fullWidth {
-                Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(top = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 16.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             DateFormat.getTimeFormat(context).format(now),
-                            fontSize = 52.sp,
+                            fontSize = 44.sp,
                             fontWeight = FontWeight.Light,
                         )
                         Text(
                             DateFormat.format("EEEE, d MMMM", now).toString(),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                         )
                     }
-                    PanicButton()
-                    Spacer(Modifier.width(8.dp))
+                    // Panic now lives in the middle of the bottom bar, under the thumb.
                     RoundIcon(Icons.Rounded.Lock, stringResource(R.string.settings_lock_now), onLock)
                 }
             }
 
-            // Overall protection and the one thing to do next.
+            // 1. One protection ring with the single most useful fix.
             fullWidth {
                 StatusHero(
                     shieldOn = shieldPhone || shieldSpace,
@@ -226,54 +221,88 @@ fun HomeScreen(
             }
             // Downloads and installs running in the background.
             fullWidth { TaskPill() }
+            // 2. Linux, AI and the Lab while they run: open, freeze, memory.
+            fullWidth { RunningNow(onOpenLinux, onOpenAi, onOpenLab) }
 
-            // Status at a glance; each chip opens its screen.
+            // 3. The isolated space's apps: the heart of SpirOS, right under the status.
             fullWidth {
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    StatusChip(
-                        stringResource(R.string.section_shield),
-                        stringResource(if (shieldPhone || shieldSpace) R.string.status_on else R.string.status_off),
-                        ToolColors.Shield,
-                        active = shieldPhone || shieldSpace,
-                        onClick = onOpenShield,
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    SectionTitle(stringResource(R.string.home_space_apps), Modifier.weight(1f))
+                    if (desktop?.user != null) {
+                        TextButton(onClick = onOpenSpace) { Text(stringResource(R.string.home_all)) }
+                    }
+                }
+            }
+            val d = desktop
+            when {
+                d == null -> Unit
+                d.user == null -> fullWidth { NoSpaceCard(onOpenSpace) }
+                d.apps.isEmpty() -> fullWidth {
+                    Text(
+                        stringResource(R.string.home_space_empty),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenSpace).padding(24.dp),
                     )
-                    StatusChip(
-                        stringResource(R.string.dock_space),
-                        stringResource(if (desktop?.user != null) R.string.status_ready else R.string.status_not_set),
-                        ToolColors.Space,
-                        active = desktop?.user != null,
-                        onClick = onOpenSpace,
-                    )
-                    StatusChip(
-                        stringResource(R.string.dock_linux),
-                        stringResource(if (linuxRunning) R.string.status_running else R.string.status_off),
-                        ToolColors.Linux,
-                        active = linuxRunning,
-                        onClick = onOpenLinux,
-                    )
-                    StatusChip(
-                        stringResource(R.string.dock_ai),
-                        stringResource(
-                            when (aiState) {
-                                AiServer.State.READY -> R.string.status_running
-                                AiServer.State.LOADING -> R.string.status_starting
-                                else -> R.string.status_off
-                            },
-                        ),
-                        ToolColors.Ai,
-                        active = aiState == AiServer.State.READY,
-                        onClick = onOpenAi,
-                    )
+                }
+                else -> {
+                    // Search only when there are enough apps to need it.
+                    if (d.apps.size > 12) {
+                        fullWidth {
+                            OutlinedTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                                placeholder = { Text(stringResource(R.string.home_search)) },
+                                shape = RoundedCornerShape(28.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f),
+                                    focusedContainerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f),
+                                    unfocusedBorderColor = Color.Transparent,
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    val shown = d.apps.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
+                    items(shown, key = { it.packageName }) { app -> AppIcon(app) { launch(app, d.user) } }
                 }
             }
 
-            fullWidth { Dashboard() }
-
-            fullWidth { SectionTitle(stringResource(R.string.home_tools)) }
-            items(tools, key = { it.label }) { ToolTile(it) }
+            // 4. The two most used tools, large, with live details.
+            fullWidth {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    BigTool(
+                        Icons.Rounded.Lock,
+                        stringResource(R.string.section_vault),
+                        vaultInfo?.let { stringResource(R.string.home_vault_info, it.first, it.second) } ?: "",
+                        ToolColors.Vault,
+                        onOpenVault,
+                        Modifier.weight(1f),
+                    )
+                    BigTool(
+                        Icons.Rounded.Computer,
+                        stringResource(R.string.dock_linux),
+                        if (engineStatus.linuxInstalled) {
+                            stringResource(R.string.home_linux_info, com.spiros.app.remote.LinuxApps.installed(context, storeInstalled).size)
+                        } else {
+                            stringResource(R.string.home_linux_setup)
+                        },
+                        ToolColors.Linux,
+                        onOpenLinux,
+                        Modifier.weight(1f),
+                    )
+                }
+            }
+            // 5. The rest, compact, each in its own colour.
+            fullWidth {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    smallTools.forEach { t ->
+                        SmallTool(t.icon, stringResource(t.label), t.color, t.onClick, Modifier.weight(1f))
+                    }
+                }
+            }
 
             // Linux programs, opened directly (MetaTrader 5 full screen, terminal, ...).
             if (engineStatus.linuxInstalled) {
@@ -339,40 +368,6 @@ fun HomeScreen(
                 }
             }
 
-            fullWidth { SectionTitle(stringResource(R.string.home_space_apps)) }
-            val d = desktop
-            when {
-                d == null -> Unit
-                d.user == null -> fullWidth { NoSpaceCard(onOpenSpace) }
-                d.apps.isEmpty() -> fullWidth {
-                    Text(
-                        stringResource(R.string.home_space_empty),
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenSpace).padding(24.dp),
-                    )
-                }
-                else -> {
-                    fullWidth {
-                        OutlinedTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            singleLine = true,
-                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                            placeholder = { Text(stringResource(R.string.home_search)) },
-                            shape = RoundedCornerShape(28.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedContainerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f),
-                                focusedContainerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f),
-                                unfocusedBorderColor = Color.Transparent,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    val shown = d.apps.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
-                    items(shown, key = { it.packageName }) { app -> AppIcon(app) { launch(app, d.user) } }
-                }
-            }
         }
     }
 }
@@ -380,36 +375,15 @@ fun HomeScreen(
 private fun LazyGridScope.fullWidth(content: @Composable () -> Unit) =
     item(span = { GridItemSpan(maxLineSpan) }) { content() }
 
-/** Red Panic button: stop everything, forget the key, leave SpirOS instantly. */
-@Composable
-private fun PanicButton() {
-    val context = LocalContext.current
-    val haptics = LocalHapticFeedback.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .padding(top = 8.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.error)
-            .clickable {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                Panic.trigger(context)
-            }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-    ) {
-        Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.panic), color = Color.White, style = MaterialTheme.typography.labelLarge)
-    }
-}
 
 @Composable
-private fun SectionTitle(text: String) {
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-        modifier = Modifier.padding(top = 8.dp),
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+        modifier = modifier.padding(top = 8.dp),
     )
 }
 
@@ -426,62 +400,7 @@ private fun RoundIcon(icon: ImageVector, description: String, onClick: () -> Uni
     }
 }
 
-@Composable
-private fun StatusChip(label: String, value: String, color: Color, active: Boolean, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (active) color.copy(alpha = 0.18f) else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        Box(
-            Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(if (active) color else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.3f)),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text("$label · $value", style = MaterialTheme.typography.labelMedium)
-    }
-}
 
-@Composable
-private fun ToolTile(tool: Tool) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = tool.onClick)
-            .padding(vertical = 4.dp),
-    ) {
-        val elegant = LocalElegant.current
-        Box(
-            Modifier
-                .fillMaxWidth(0.8f)
-                .aspectRatio(1f)
-                .then(if (elegant) Modifier.shadow(8.dp, RoundedCornerShape(20.dp), spotColor = tool.color) else Modifier)
-                .clip(RoundedCornerShape(20.dp))
-                .background(if (elegant) ToolColors.gradient(tool.color) else Brush.linearGradient(listOf(tool.color.copy(alpha = 0.16f), tool.color.copy(alpha = 0.16f)))),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                tool.icon,
-                contentDescription = null,
-                tint = if (elegant) Color.White else tool.color,
-                modifier = Modifier.size(28.dp),
-            )
-        }
-        Text(
-            stringResource(tool.label),
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-    }
-}
 
 @Composable
 private fun AppIcon(app: SpaceManager.App, onClick: () -> Unit) {
@@ -494,7 +413,21 @@ private fun AppIcon(app: SpaceManager.App, onClick: () -> Unit) {
             .padding(vertical = 4.dp),
     ) {
         val image = remember(app.icon) { app.icon.asImageBitmap() }
-        Image(image, contentDescription = null, modifier = Modifier.size(54.dp))
+        Box {
+            Image(image, contentDescription = null, modifier = Modifier.size(54.dp))
+            // A small lock tells the space's copy apart from the same app on the phone.
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(2.dp)
+                    .clip(CircleShape)
+                    .background(ToolColors.Space),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.Lock, null, tint = Color.Black, modifier = Modifier.size(9.dp)) }
+        }
         Text(
             app.label,
             style = MaterialTheme.typography.labelSmall,

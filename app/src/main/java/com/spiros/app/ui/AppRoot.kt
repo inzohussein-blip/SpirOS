@@ -1,5 +1,22 @@
 package com.spiros.app.ui
 
+import com.spiros.app.security.Panic
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -154,7 +171,9 @@ private fun Unlocked(vault: Vault) {
         bottomBar = {
             AnimatedVisibility(visible = showBar, enter = fadeIn(), exit = fadeOut()) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                    tabs.forEach { (target, icon, label) ->
+                    tabs.forEachIndexed { i, (target, icon, label) ->
+                        // Panic in the middle, under the thumb (long press only).
+                        if (i == tabs.size / 2) PanicNavItem(Modifier.weight(1f))
                         NavigationBarItem(
                             selected = screen == target,
                             onClick = { screen = target },
@@ -238,5 +257,53 @@ private fun ScreenContent(current: Screen, vault: Vault, navigate: (Screen) -> U
         Screen.LinuxAccounts -> LinuxAccountsScreen(onBack = { navigate(Screen.Settings) })
         Screen.Performance -> PerformanceScreen(vault, onBack = { navigate(Screen.Settings) })
         Screen.Compat -> CompatScreen(onBack = { navigate(Screen.Settings) })
+    }
+}
+
+/**
+ * Panic in the bottom bar: a long press locks, stops everything and leaves SpirOS
+ * (a short tap only explains, so it is never triggered by accident).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PanicNavItem(modifier: Modifier) {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val label = stringResource(R.string.panic)
+    Column(
+        modifier
+            .fillMaxHeight()
+            .combinedClickable(
+                onClickLabel = label,
+                onLongClickLabel = label,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    Toast.makeText(context, R.string.panic_hold_hint, Toast.LENGTH_SHORT).show()
+                },
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    Panic.trigger(context)
+                },
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.error)
+                .border(2.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f), CircleShape)
+                .padding(2.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, tint = MaterialTheme.colorScheme.onError)
+        }
+        Text(
+            stringResource(R.string.panic_hold),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 2.dp),
+        )
     }
 }

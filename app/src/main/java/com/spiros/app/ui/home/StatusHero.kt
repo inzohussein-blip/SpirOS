@@ -1,6 +1,16 @@
 package com.spiros.app.ui.home
 
 import androidx.compose.animation.animateContentSize
+import com.spiros.app.ui.theme.SpirMint
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,8 +62,10 @@ import com.spiros.app.ui.linux.distroName
 private data class Check(val ok: Boolean, val fix: Int, val action: () -> Unit)
 
 /**
- * "Protected" / "N things need attention" at the top of Home, with the single most
- * useful action. Everything is checked locally.
+ * One protection ring at the top of Home: a segment per protection (green on, red
+ * missing), "n/5" in the middle, and the single most useful fix beside it. It replaces
+ * the old status card, the status chips and the security gauge, which said the same
+ * thing three times. Everything is checked locally.
  */
 @Composable
 fun StatusHero(
@@ -75,48 +87,66 @@ fun StatusHero(
     val missing = checks.filterNot { it.ok }
     val good = missing.isEmpty()
     val scheme = MaterialTheme.colorScheme
-    val accent = if (good) scheme.tertiary else scheme.error
-    Column(
+    val accent = if (good) SpirMint else scheme.primary
+    val track = scheme.onSurface.copy(alpha = 0.12f)
+    Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.22f), scheme.surface.copy(alpha = 0.6f))))
-            // A thin glowing edge in the status colour.
-            .border(1.dp, Brush.linearGradient(listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.08f))), RoundedCornerShape(24.dp))
-            .padding(18.dp)
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.20f), scheme.surface.copy(alpha = 0.7f))))
+            .border(1.dp, Brush.linearGradient(listOf(accent.copy(alpha = 0.7f), accent.copy(alpha = 0.08f))), RoundedCornerShape(24.dp))
+            .padding(14.dp)
             .animateContentSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(52.dp).clip(CircleShape).background(accent.copy(alpha = 0.25f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(if (good) Icons.Rounded.GppGood else Icons.Rounded.GppMaybe, null, tint = accent, modifier = Modifier.size(30.dp))
+        Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
+            val error = scheme.error
+            Canvas(Modifier.fillMaxSize()) {
+                val stroke = 8.dp.toPx()
+                val inset = stroke / 2
+                val arc = Size(size.width - stroke, size.height - stroke)
+                val gap = 8f
+                val sweep = 360f / checks.size - gap
+                checks.forEachIndexed { i, c ->
+                    drawArc(
+                        color = if (c.ok) SpirMint else error,
+                        startAngle = -90f + gap / 2 + i * (sweep + gap),
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arc,
+                        style = Stroke(stroke, cap = StrokeCap.Butt),
+                    )
+                }
+                if (checks.isEmpty()) drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
             }
-            Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(
-                    stringResource(if (good) R.string.hero_protected else R.string.hero_attention, missing.size),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                Text(
-                    stringResource(R.string.hero_score, checks.size - missing.size, checks.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                "${checks.size - missing.size}/${checks.size}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
         }
-        // Segments: one per protection.
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            checks.forEach { c ->
-                Box(
-                    Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp))
-                        .background(if (c.ok) scheme.tertiary else scheme.onSurface.copy(alpha = 0.15f)),
-                )
+        Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(if (good) R.string.hero_protected else R.string.hero_attention, missing.size),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                stringResource(R.string.hero_score, checks.size - missing.size, checks.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+            missing.firstOrNull()?.let { next ->
+                Button(
+                    onClick = next.action,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(top = 6.dp).heightIn(min = 36.dp),
+                ) {
+                    Icon(Icons.Rounded.GppMaybe, null, modifier = Modifier.size(16.dp))
+                    Text(stringResource(next.fix), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+                }
             }
-        }
-        missing.firstOrNull()?.let { next ->
-            Button(onClick = next.action, modifier = Modifier.fillMaxWidth()) { Text(stringResource(next.fix)) }
         }
     }
 }

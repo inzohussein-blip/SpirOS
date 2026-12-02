@@ -561,4 +561,16 @@
     <string name="battery_ok">مسموح لـ SpirOS وللمحرك</string>
     <string name="battery_honor">في هواتف Honor / Huawei: افتح أيضاً الإعدادات ← البطارية ← تشغيل التطبيقات، ثم SpirOS وSpirOS Engine، واختر «إدارة يدوية» وفعّل المفاتيح الثلاثة.</string>
     <string name="battery_open_settings">فتح إعدادات البطارية</string>
+    <!-- Home: protection ring, running now, tool cards, panic in the bottom bar -->
+    <string name="home_running_now">يعمل الآن</string>
+    <string name="home_frozen">مجمّد</string>
+    <string name="home_open">فتح</string>
+    <string name="home_ram">%1$s من %2$s · SpirOS %3$s</string>
+    <string name="home_vault_info">ملفات: %1$d · %2$s</string>
+    <string name="home_linux_info">تطبيقات: %1$d · المتجر</string>
+    <string name="home_linux_setup">ثبّت لينكس</string>
+    <string name="home_all">الكل</string>
+    <string name="home_lab_detail">نظام وهمي</string>
+    <string name="panic_hold">ضغط مطوّل</string>
+    <string name="panic_hold_hint">اضغط مطوّلًا لتفعيل الذعر</string>
 </resources>

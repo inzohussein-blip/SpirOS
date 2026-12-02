@@ -561,4 +561,16 @@
     <string name="battery_ok">Allowed for SpirOS and the engine</string>
     <string name="battery_honor">Honor / Huawei: also open Settings → Battery → App launch, find SpirOS and SpirOS Engine, choose \"Manage manually\" and turn on all three switches.</string>
     <string name="battery_open_settings">Open battery settings</string>
+    <!-- Home: protection ring, running now, tool cards, panic in the bottom bar -->
+    <string name="home_running_now">Running now</string>
+    <string name="home_frozen">Frozen</string>
+    <string name="home_open">Open</string>
+    <string name="home_ram">%1$s of %2$s · SpirOS %3$s</string>
+    <string name="home_vault_info">%1$d files · %2$s</string>
+    <string name="home_linux_info">%1$d apps · Store</string>
+    <string name="home_linux_setup">Set up Linux</string>
+    <string name="home_all">All</string>
+    <string name="home_lab_detail">Virtual machine</string>
+    <string name="panic_hold">Hold</string>
+    <string name="panic_hold_hint">Press and hold to trigger Panic</string>
 </resources>
