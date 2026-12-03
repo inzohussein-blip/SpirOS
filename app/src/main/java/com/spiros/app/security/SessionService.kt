@@ -89,7 +89,7 @@ class SessionService : Service() {
             }
             val pct = (task.fraction * 100).toInt()
             val n = Notification.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_tile_shield)
+                .setSmallIcon(R.drawable.ic_notif_spiros)
                 .setContentTitle(getString(if (task.paused) R.string.task_notif_paused else R.string.task_notif_title, what))
                 .setContentText(if (task.total > 0) "$pct%" else "")
                 .setProgress(100, pct, task.total <= 0)
@@ -104,7 +104,7 @@ class SessionService : Service() {
             return
         }
         val notification = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_tile_shield)
+            .setSmallIcon(R.drawable.ic_notif_spiros)
             .setContentTitle(getString(if (frozen) R.string.notif_frozen else R.string.notif_running))
             .setContentText(running)
             .setOngoing(true)

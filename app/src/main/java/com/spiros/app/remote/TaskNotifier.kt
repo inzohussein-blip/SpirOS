@@ -71,7 +71,7 @@ object TaskNotifier {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pi = PendingIntent.getActivity(context, task.id.toInt(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_tile_shield)
+            .setSmallIcon(R.drawable.ic_notif_spiros)
             .setContentTitle(title)
             .setContentText(text)
             .setAutoCancel(true)

@@ -28,7 +28,7 @@ class EngineKeepAlive : Service() {
             },
         )
         val notification = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_tile_shield)
+            .setSmallIcon(R.drawable.ic_notif_spiros)
             .setContentTitle(getString(R.string.engine_running))
             .setOngoing(true)
             .setVisibility(Notification.VISIBILITY_SECRET)

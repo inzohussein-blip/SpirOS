@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SpirOS mark: a shield with a keyhole (even-odd fill cuts the keyhole out).
-     Kept inside the 66dp adaptive-icon safe zone. -->
+<!-- SpirOS mark: a shield with a phone inside it, "a second, protected space".
+     The phone's body is cut out of the shield (even-odd), so the violet background
+     shows through; its screen is SpirOS mint. Inside the 66dp adaptive-icon safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -9,5 +10,11 @@
     <path
         android:fillColor="#FFFFFFFF"
         android:fillType="evenOdd"
-        android:pathData="M54,27 C60.5,30.5 67.5,32.6 75,33.4 L75,52 C75,65.5 66.5,75.8 54,81 C41.5,75.8 33,65.5 33,52 L33,33.4 C40.5,32.6 47.5,30.5 54,27 Z M54,42 A7,7 0 0,0 50.6,55.1 L48.8,66 L59.2,66 L57.4,55.1 A7,7 0 0,0 54,42 Z" />
+        android:pathData="M54,25 C60.8,28.7 68.1,30.9 76,31.7 L76,51.5 C76,65.7 67.1,76.5 54,82 C40.9,76.5 32,65.7 32,51.5 L32,31.7 C39.9,30.9 47.2,28.7 54,25 Z M49.5,38 H58.5 A4.5,4.5 0 0 1 63,42.5 V62.5 A4.5,4.5 0 0 1 58.5,67 H49.5 A4.5,4.5 0 0 1 45,62.5 V42.5 A4.5,4.5 0 0 1 49.5,38 Z" />
+    <path
+        android:fillColor="#FF3DDC97"
+        android:pathData="M50.3,41.5 H57.7 A2.5,2.5 0 0 1 60.2,44 V58 A2.5,2.5 0 0 1 57.7,60.5 H50.3 A2.5,2.5 0 0 1 47.8,58 V44 A2.5,2.5 0 0 1 50.3,41.5 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M52.5,63.6 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0 Z" />
 </vector>
