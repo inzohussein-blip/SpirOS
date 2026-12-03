@@ -10,7 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.combinedClickable
@@ -272,7 +272,9 @@ private fun PanicNavItem(modifier: Modifier) {
     val label = stringResource(R.string.panic)
     Column(
         modifier
-            .fillMaxHeight()
+            // NavigationBar only has a minimum height: filling the height here made the
+            // bar take the whole screen. Its own height is 80dp.
+            .height(80.dp)
             .combinedClickable(
                 onClickLabel = label,
                 onLongClickLabel = label,
